@@ -1,0 +1,270 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Task List</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #dbeafe, #ede9fe);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+        }
+
+        h1 {
+            text-align: center;
+            color: #4338ca;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        input:focus {
+            border-color: #6366f1;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .add-btn {
+            background: #4f46e5;
+            color: white;
+            padding: 13px 17px;
+        }
+
+        .add-btn:hover {
+            background: #3730a3;
+        }
+
+        ul {
+            list-style: none;
+            margin-top: 22px;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f5f3ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        li span {
+            flex: 1;
+            overflow-wrap: anywhere;
+            color: #333;
+        }
+
+        li.completed span {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .check-btn {
+            background: #16a34a;
+            color: white;
+            padding: 8px 10px;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            padding: 8px 10px;
+        }
+
+        .counter {
+            text-align: center;
+            margin-top: 20px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .empty {
+            text-align: center;
+            color: #999;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>My Task List</h1>
+        <p class="subtitle">Organize your day, one task at a time!</p>
+
+        <div class="input-area">
+            <input
+                type="text"
+                id="taskInput"
+                placeholder="Enter your task..."
+            >
+            <button class="add-btn" onclick="addTask()">
+                Add
+            </button>
+        </div>
+
+        <ul id="taskList"></ul>
+
+        <p class="empty" id="emptyMessage">
+            No tasks yet. Add your first task!
+        </p>
+
+        <p class="counter" id="counter">
+            Total Tasks: 0 | Completed: 0
+        </p>
+
+    </div>
+
+    <script>
+        let tasks = JSON.parse(
+            localStorage.getItem("myTasks") || "[]"
+        );
+
+        const taskInput = document.getElementById("taskInput");
+        const taskList = document.getElementById("taskList");
+
+        function saveTasks() {
+            localStorage.setItem(
+                "myTasks",
+                JSON.stringify(tasks)
+            );
+        }
+
+        function addTask() {
+            const taskText = taskInput.value.trim();
+
+            if (taskText === "") {
+                alert("Please enter a task!");
+                return;
+            }
+
+            tasks.push({
+                id: Date.now(),
+                text: taskText,
+                completed: false
+            });
+
+            taskInput.value = "";
+            saveTasks();
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    task.completed = !task.completed;
+                }
+                return task;
+            });
+
+            saveTasks();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+
+            saveTasks();
+            renderTasks();
+        }
+
+        function renderTasks() {
+            taskList.innerHTML = "";
+
+            tasks.forEach(task => {
+                const li = document.createElement("li");
+
+                if (task.completed) {
+                    li.classList.add("completed");
+                }
+
+                const span = document.createElement("span");
+                span.textContent = task.text;
+
+                const checkButton = document.createElement("button");
+                checkButton.className = "check-btn";
+                checkButton.textContent =
+                    task.completed ? "Undo" : "Done";
+
+                checkButton.onclick = () => toggleTask(task.id);
+
+                const deleteButton = document.createElement("button");
+                deleteButton.className = "delete-btn";
+                deleteButton.textContent = "Delete";
+
+                deleteButton.onclick = () => deleteTask(task.id);
+
+                li.append(span, checkButton, deleteButton);
+                taskList.appendChild(li);
+            });
+
+            const completedCount = tasks.filter(
+                task => task.completed
+            ).length;
+
+            document.getElementById("counter").textContent =
+                `Total Tasks: ${tasks.length} | Completed: ${completedCount}`;
+
+            document.getElementById("emptyMessage").style.display =
+                tasks.length === 0 ? "block" : "none";
+        }
+
+        taskInput.addEventListener("keydown", function(event) {
+            if (event.key === "Enter") {
+                addTask();
+            }
+        });
+
+        renderTasks();
+    </script>
+
+</body>
+</html>
